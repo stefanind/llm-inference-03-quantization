@@ -30,7 +30,7 @@ def load_model(config):
         raise ValueError("dtype must be float32, float16, or bfloat16.")
     if device.type == "cuda":
         if not torch.cuda.is_available():
-            raise RuntimeError("CUDA is unavailable. Check your WSL PyTorch installation.")
+            raise RuntimeError("CUDA is unavailable. Select a GPU runtime and install a CUDA build of PyTorch.")
         if dtype_name == "bfloat16" and not torch.cuda.is_bf16_supported():
             raise RuntimeError("This GPU does not support BF16. Choose float16 explicitly.")
 
@@ -80,15 +80,7 @@ def model_tensor_bytes(model):
     """
     seen = set()
     total = 0
-    tensors = list(chain(model.parameters(), model.buffers()))
-    while tensors:
-        tensor = tensors.pop()
-        if hasattr(tensor, "__tensor_flatten__"):
-            # A quantized wrapper's logical BF16 shape is not its physical storage.
-            # Visit its actual packed codes and qparams, including any padded entries.
-            names, _ = tensor.__tensor_flatten__()
-            tensors.extend(getattr(tensor, name) for name in names)
-            continue
+    for tensor in chain(model.parameters(), model.buffers()):
         storage = tensor.untyped_storage()
         key = (tensor.device, storage.data_ptr())
         if key not in seen:

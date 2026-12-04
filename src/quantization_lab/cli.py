@@ -17,7 +17,6 @@ VARIANTS = (
     "int4_group128_unpacked",
     "int4_group128_packed",
     "gptq_int4_group128_packed",
-    "torchao_int4_group128",
 )
 
 
@@ -77,8 +76,6 @@ def run_experiment(config, output_root, profiling=False):
         from .profiling import DECODE_STEPS
 
         benchmark = config["benchmark"]
-        if variant not in ("baseline", "torchao_int4_group128"):
-            raise ValueError("Profile baseline or torchao_int4_group128.")
         if (
             benchmark["batch_sizes"] != [1]
             or benchmark["num_prompts_per_length"] != 1
@@ -88,10 +85,6 @@ def run_experiment(config, output_root, profiling=False):
             raise ValueError("Profile one workload and one prompt at batch 1. Use configs/profile.json.")
         if benchmark["new_tokens"][0] <= DECODE_STEPS:
             raise ValueError(f"Warmup generation must include at least {DECODE_STEPS} decode steps.")
-    if variant == "torchao_int4_group128":
-        from .quantizers.torchao_int4 import check_support
-
-        check_support(config["model"])
     torch.manual_seed(config["seed"])
     # Every run starts from the original weights, never a previously quantized model.
     print("Loading the original floating-point checkpoint...", flush=True)
@@ -107,12 +100,7 @@ def run_experiment(config, output_root, profiling=False):
     converted_layers = 0
     quantization = None
     calibration_metadata = None
-    if variant == "torchao_int4_group128":
-        from .quantizers.torchao_int4 import quantize_model, recipe_metadata, verify_kernel
-
-        converted_layers = quantize_model(model)
-        quantization = {**recipe_metadata(model), "kernel_check": verify_kernel(model, converted_layers)}
-    elif variant == "gptq_int4_group128_packed":
+    if variant == "gptq_int4_group128_packed":
         from .data import load_calibration_tokens
         from .quantizers.gptq import DAMPING, quantize_model
 
@@ -162,7 +150,6 @@ def run_experiment(config, output_root, profiling=False):
         "python": platform.python_version(),
         "platform": platform.platform(),
         "torch": torch.__version__,
-        "torchao": version("torchao"),
         "execution": "eager",
         "quantization": quantization,
         "calibration": calibration_metadata,
@@ -244,12 +231,6 @@ def run_comparison(config, output_root):
     config_path = comparison_dir / "config.json"
     write_json(config_path, config)
 
-    # This child releases its CUDA context before any experiment is measured.
-    # A missing/unsupported backend must not waste the earlier variants' runs.
-    print("Checking the optimized INT4 backend...", flush=True)
-    subprocess.run([
-        sys.executable, "-m", "quantization_lab.quantizers.torchao_int4", str(config_path),
-    ], check=True)
     run_dirs = []
     for variant in VARIANTS:
         print(f"\nRunning {variant} ({len(run_dirs) + 1}/{len(VARIANTS)})...", flush=True)
@@ -283,7 +264,7 @@ def main():
     run = commands.add_parser("run", help="Evaluate and benchmark one model variant.")
     run.add_argument("--variant", choices=VARIANTS, default="baseline")
     profile = commands.add_parser("profile", help="Benchmark one workload, then trace eight warmed decode steps.")
-    profile.add_argument("--variant", choices=("baseline", "torchao_int4_group128"), default="baseline")
+    profile.add_argument("--variant", choices=VARIANTS, default="baseline")
     compare = commands.add_parser("compare", help="Run all variants and write a comparison CSV and plots.")
     plot = commands.add_parser("plot", help="Plot a saved comparison folder on CPU.")
     plot.add_argument("comparison_dir", type=Path)

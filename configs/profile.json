@@ -2,15 +2,20 @@
   "seed": 0,
   "model": {
     "id": "Qwen/Qwen2.5-0.5B",
-    "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+    "revision": "main",
     "device": "cuda",
-    "dtype": "bfloat16"
+    "dtype": "float16"
   },
   "dataset": {
     "id": "Salesforce/wikitext",
     "subset": "wikitext-2-raw-v1",
     "split": "test",
     "revision": "main"
+  },
+  "calibration": {
+    "split": "train",
+    "num_sequences": 128,
+    "sequence_length": 512
   },
   "evaluation": {
     "max_tokens": 65536,

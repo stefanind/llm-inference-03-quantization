@@ -19,7 +19,7 @@ def profile_decode(model, inputs, output_dir):
     activities = [torch.profiler.ProfilerActivity.CPU]
     if device.type == "cuda":
         if torch.profiler.ProfilerActivity.CUDA not in torch.profiler.supported_activities():
-            raise RuntimeError("CUDA profiling is unavailable. Check CUPTI in the RunPod image.")
+            raise RuntimeError("CUDA profiling is unavailable. Check CUPTI in the runtime.")
         activities.append(torch.profiler.ProfilerActivity.CUDA)
 
     # Build a fresh cache outside capture. Prefill also produces the first token;

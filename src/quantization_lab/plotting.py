@@ -2,19 +2,19 @@
 
 import csv
 import json
+import os
 from pathlib import Path
 
 
 MIB = 1024 ** 2
 STYLES = {
-    "baseline": ("BF16 baseline", "#64748b"),
+    "baseline": ("Baseline", "#64748b"),
     "int8_per_tensor": ("INT8 / tensor", "#2563eb"),
     "int8_per_channel": ("INT8 / channel", "#059669"),
     "int4_per_channel_unpacked": ("INT4 / channel (unpacked)", "#d97706"),
     "int4_group128_unpacked": ("INT4 / group128 (unpacked)", "#7c3aed"),
     "int4_group128_packed": ("INT4 / group128 (packed)", "#db2777"),
     "gptq_int4_group128_packed": ("GPTQ INT4 / group128 (packed)", "#65a30d"),
-    "torchao_int4_group128": ("TorchAO INT4 / group128", "#0891b2"),
 }
 WORKLOAD_METRICS = ("mean_prefill_ms", "decode_tokens_per_second", "peak_gpu_allocated_bytes")
 
@@ -75,11 +75,17 @@ def draw_bars(ax, variants, records, metric, label, divisor=1):
 
 def load_pyplot():
     """Check plotting support before starting a potentially long comparison."""
+    # Matplotlib validates the inherited backend during import. A notebook's
+    # inline backend may be unavailable in the benchmark's environment.
+    inherited_backend = os.environ.pop("MPLBACKEND", None)
     try:
         import matplotlib
     except ModuleNotFoundError:
         raise SystemExit("Install the project dependencies with: python -m pip install -e .") from None
-    matplotlib.use("Agg")  # Write image files on RunPod without a graphical desktop.
+    finally:
+        if inherited_backend is not None:
+            os.environ["MPLBACKEND"] = inherited_backend
+    matplotlib.use("Agg")  # Write image files without a graphical desktop.
     import matplotlib.pyplot as plt
 
     return plt

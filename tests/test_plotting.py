@@ -1,9 +1,29 @@
+import os
+import subprocess
+import sys
+from textwrap import dedent
 import unittest
 
 from quantization_lab.plotting import prepare_results
 
 
 class PlottingTests(unittest.TestCase):
+    def test_load_pyplot_ignores_an_unavailable_inherited_backend(self):
+        # Import in a fresh process so Matplotlib reads the environment again.
+        script = dedent("""\
+            import os
+            from quantization_lab.plotting import load_pyplot
+
+            pyplot = load_pyplot()
+            assert pyplot.get_backend().lower() == "agg"
+            assert os.environ["MPLBACKEND"] == "unavailable_notebook_backend"
+        """)
+        subprocess.run(
+            [sys.executable, "-c", script],
+            env={**os.environ, "MPLBACKEND": "unavailable_notebook_backend"},
+            check=True,
+        )
+
     def test_deduplicates_quality_and_keeps_generation_lengths_separate(self):
         rows = []
         for generated in (32, 128):

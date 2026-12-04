@@ -4,7 +4,7 @@
     "id": "Qwen/Qwen2.5-0.5B",
     "revision": "main",
     "device": "cuda",
-    "dtype": "bfloat16"
+    "dtype": "float16"
   },
   "dataset": {
     "id": "Salesforce/wikitext",
